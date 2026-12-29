@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>國二數學：統計（次數分配 → 累積折線圖 → 50% 中位數切線）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- 頂部編輯風標題列 -->
+    <header class="topbar" id="topbar">
+      <div class="title-block">
+        <span class="kicker">國中數學八年級・統計資料處理</span>
+        <h1>次數分配 → 累積折線圖 → 50% 中位數切線</h1>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="mode-switch" role="tablist" aria-label="教學模式切換">
+          <button class="mode-btn active" id="modeStoryBtn" data-mode="story">五幕教學動畫</button>
+          <button class="mode-btn" id="modeExploreBtn" data-mode="explore">自由探索白板</button>
+        </div>
+        <button class="icon-btn" id="recordModeBtn" title="純淨錄影模式 (快捷鍵 H)">
+          <span>純淨錄影模式</span>
+          <kbd>H</kbd>
+        </button>
+      </div>
+    </header>
+
+    <!-- 退出純淨錄影模式浮動鈕 -->
+    <button class="exit-record-btn" id="exitRecordBtn" title="退出純淨錄影模式 (H)">退出純淨模式 (H)</button>
+
+    <!-- 主工作區：左/中圖表 (≥68%) + 右側數據與控制 -->
+    <main class="workspace">
+      <section class="chart-stage">
+        <div class="stage-meta">
+          <div class="stage-caption" id="stageCaption">第一幕・破題：未分組的 30 筆原始分數</div>
+          <div class="legend-inline">
+            <span class="leg"><i class="swatch hist"></i>次數分配（單月零用錢）</span>
+            <span class="leg"><i class="swatch cum"></i>累積次數（存錢筒總額）</span>
+            <span class="leg"><i class="swatch med"></i>50% 中位數切線</span>
+          </div>
+        </div>
+
+        <div class="svg-frame">
+          <svg id="chartSvg" viewBox="0 0 880 500" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <!-- 底部極簡五幕切換列（動畫模式） -->
+        <div class="story-bar" id="storyBar">
+          <div class="scene-pills" id="scenePills">
+            <button class="pill active" data-scene="1">1. 破題</button>
+            <button class="pill" data-scene="2">2. 分組直方圖</button>
+            <button class="pill" data-scene="3">3. 疊積木與折線</button>
+            <button class="pill" data-scene="4">4. 50% 切線</button>
+            <button class="pill" data-scene="5">5. 組中點陷阱</button>
+          </div>
+          <div class="story-actions">
+            <button class="action-btn" id="replaySceneBtn" title="重播本幕 (R)">↻ 重播本幕</button>
+            <button class="action-btn primary" id="nextSceneBtn" title="下一幕 (→)">下一步 →</button>
+          </div>
+        </div>
+
+        <!-- 旁白提詞卡（錄影模式自動隱藏） -->
+        <div class="cue-card" id="cueCard">
+          <span class="cue-tag">教學口訣／旁白提示</span>
+          <span class="cue-text" id="cueText"></span>
+        </div>
+      </section>
+
+      <!-- 右側數據欄（自由探索滑桿 + 即時統計表） -->
+      <aside class="side-panel" id="sidePanel">
+        <!-- 自由探索控制區 -->
+        <div class="panel-section" id="exploreControls" hidden>
+          <div class="section-head">
+            <h2>各組人數調整</h2>
+            <button class="reset-btn" id="resetDataBtn">重設為範例（30 人）</button>
+          </div>
+          <div class="sliders" id="slidersWrap"></div>
+        </div>
+
+        <!-- 即時統計摘要 -->
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>統計量摘要</h2>
+            <span class="total-badge" id="totalBadge">N = 30 人</span>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span class="kpi-label">近似平均數</span>
+              <span class="kpi-val" id="kpiMean">79.67</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">50% 中位數落點</span>
+              <span class="kpi-val med" id="kpiMedian">80.0 分</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">最集中組別（最陡）</span>
+              <span class="kpi-val cum" id="kpiSteepest">80–90 分</span>
+            </div>
+            <div class="kpi">
+              <span class="kpi-label">50% 人數門檻</span>
+              <span class="kpi-val" id="kpiHalf">15.0 人</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 即時次數分配表 -->
+        <div class="panel-section">
+          <div class="section-head">
+            <h2>次數分配與累積表</h2>
+          </div>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>組別</th>
+                <th>組中點</th>
+                <th>次數</th>
+                <th>相對%</th>
+                <th>累積</th>
+              </tr>
+            </thead>
+            <tbody id="statsTableBody"></tbody>
+          </table>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
